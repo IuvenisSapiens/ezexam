@@ -1,7 +1,7 @@
 #import "state.typ": mode-state, question-count-points-state
 #import "const.typ": HANDOUTS, OUTLINE, _QUESTION
 #import "counter.typ": counter-chapter, counter-placeholder, counter-question
-#import "tools.typ": _list-numbering, _format-content
+#import "tools.typ": _enum-numbering, _preprocess-content
 #let num_list = ()
 #for i in range(1, 100) {
   num_list.push(numbering("一、", i))
@@ -98,11 +98,11 @@
 #let question(
   body,
   indent: 0em,
-  first-line-indent: 0em,
-  hanging-indent: auto,
+  body-indent: 1em,
+  hang: false,
   label: "1.",
   label-color: black,
-  label-weight: 100,
+  label-weight: 400,
   with-heading-label: false,
   sub-label: auto,
   points: none,
@@ -118,23 +118,24 @@
   score-box: false,
 ) = context {
   set par(leading: line-spacing) if line-spacing != auto
-  set enum(numbering: _list-numbering(sub-label), full: true) if sub-label != auto
+  set enum(numbering: _enum-numbering(sub-label), full: true) if sub-label != auto
   let chapter = counter-chapter.get().first()
   // 讲义模式下，由于标题设置了offset = 1，这里的headings第一个均为 0，需要去掉
   let headings = counter(heading).get().filter(v => v > 0)
   let label-format = label
   let separator = if num_list.contains(label) { h(0em, weak: true) } else { h(1em, weak: true) }
   let label = _format-label(label, label-color, label-weight, with-heading-label, headings)
-  let body = terms(
+  let body = list(
+    marker: label,
     indent: indent,
-    hanging-indent: if hanging-indent == auto { measure(label).width + 1em } else { hanging-indent },
-    separator: separator,
-    terms.item(
-      label,
+    body-indent: body-indent,
+    {
+      let first-line-indent-space = measure(label).width + body-indent
+      set par(hanging-indent: -first-line-indent-space) if hang // 若悬挂，则题干非首行不缩进
       _format-points(points, points-prefix, points-suffix, points-separate, label-weight)
-        + h(first-line-indent)
-        + _format-content[#body],
-    ),
+      if hang and points != none and points-separate { h(first-line-indent-space) } // 题干和分数分离后，若悬挂的首行缩进
+      _preprocess-content[#body]
+    },
   )
 
   v(top)

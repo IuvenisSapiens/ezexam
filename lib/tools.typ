@@ -4,7 +4,7 @@
 #import "state.typ": chapter-pages-state, page-restart-state, real-page-state
 
 // enum 列表的编号方式
-#let _list-numbering(number-style) = (..n) => {
+#let _enum-numbering(number-style) = (..n) => {
   assert(type(number-style) == array and number-style.len() > 0, message: "enum-numbering must be a non-empty array")
   let nums = n.pos()
   numbering(number-style.at(nums.len() - 1, default: number-style.last()), nums.last())
@@ -47,40 +47,67 @@
   (t: page-margin, b: page-margin)
 }
 
-#let _SPECIAL-CHAR-REGEX = regex("[《（【]")
+#let _first-is-enum(body) = body.func() == enum.item
+#let _first-is-list(body) = body.func() == list.item
+#let _reset-marker() = {
+  let current-marker = list.marker
+  let marker-type = type(current-marker)
+  if marker-type == array { return (current-marker.first(), ..current-marker) }
+  if marker-type == function { return items => current-marker(items - 1) }
+  current-marker
+}
+
+#let _handle-marker(marker, item) = {
+  let item-body = item.body
+  item-body = if item-body.has("children") { item-body.children } else { (item-body,) }
+  (marker, ..item-body).join()
+}
+
+// 修复当题目以列表开头且数学公式高度较高时，题号和列表对不齐的问题
+#let _handle-list-item(body) = {
+  if _first-is-enum(body) {
+    return _handle-marker(
+      box(numbering(enum.numbering, _fallback(enum.start, 1))) + h(enum.body-indent, weak: true),
+      body,
+    )
+  }
+  if _first-is-list(body) {
+    return _handle-marker(
+      box(list(marker: _reset-marker(), none)),
+      body,
+    )
+  }
+  body
+}
+
 // 以特殊字符，数学公式开头的行特殊处理
+#let _SPECIAL-CHAR-REGEX = regex("[《（【]")
 #let _trim-left-space(body) = {
   if body.func() == math.equation {
     assert(not body.block, message: "block level formulas are not allowed at the beginning!")
     return h(-.25em) + body
   }
-
   show _SPECIAL-CHAR-REGEX: it => box(it)
   body
 }
 
 #let _is_empty(body) = body in ([ ], parbreak(), [])
 
-#let _trim-content(body) = {
+#let _preprocess-content(body) = {
   if _is_empty(body) { return body }
+  let children = if body.has("children") { body.children } else { (body,) }
+  // 去除开头的空行、换行
+  if _is_empty(children.first()) { children = children.slice(1) }
+  let first-item = children.first()
+  children.first() = _trim-left-space(_handle-list-item(first-item))
   // 去除新的段落以数学公式开头时，左侧加间距的问题
   show parbreak: [ \ ]
-  if body.has("children") {
-    body = body.children
-    if _is_empty(body.first()) { body = body.slice(1) } // 去除开头的空行，换行
-    body.first() = _trim-left-space(body.first())
-    return body.join()
-  }
-  _trim-left-space(body)
-}
+  // 恢复原来的列表标记，避免题干中出现的列表标记从第2个样式开始
+  set list(marker: _reset-marker())
+  // 若题干以有序列表开头，则后续编号 +1
+  set enum(start: _fallback(enum.start, 1) + 1) if _first-is-enum(first-item)
 
-// 去除数学公式在 question 方法中，换行后以数学公式开头时，最左侧加间距的问题(typst留下的坑)
-#let _format-content(body) = {
-  body = _trim-content(body)
-  if not body.has("children") { return body }
-  let children = body.children
-  if parbreak() not in children { return body }
-  children.map(child => if child == parbreak() [ \ ] else { child }).join()
+  children.join()
 }
 
 // 生成弥封线
@@ -239,6 +266,7 @@
 
 #let eu = $upright(e)$
 #let iu = $upright(i)$
+// 向量
 #let vect(letter) = {
   if [#letter].has("children") { return math.arrow(letter) }
   math.bold(letter)
