@@ -23,8 +23,8 @@
   outline-chapter-weight: 700,
   outline-chapter-color: purple,
   font: (
-    "Times New Roman",
-    "TeX Gyre Termes", //（无 Times New Roman 时的 fallback）
+    (name: "Times New Roman", covers: "latin-in-cjk"),
+    (name: "TeX Gyre Termes", covers: "latin-in-cjk"), //（无 Times New Roman 时的 fallback）
     "Noto Serif CJK SC", // 中文字体
   ),
   font-math: (
@@ -325,10 +325,12 @@
   set text(font: font, font-size, lang: "zh")
 
   set heading(
-    numbering: (..item) => (
-      numbering(_fallback(heading-numbering, mode-config.heading-numbering), ..item.pos().filter(v => v > 0))
-        + h(_fallback(heading-body-indent, mode-config.heading-body-indent))
-    ),
+    numbering: if heading-numbering != none {
+      (..item) => (
+        numbering(_fallback(heading-numbering, mode-config.heading-numbering), ..item.pos().filter(v => v > 0))
+          + h(_fallback(heading-body-indent, mode-config.heading-body-indent))
+      )
+    },
     hanging-indent: _fallback(heading-hanging-indent, mode-config.heading-hanging-indent),
     offset: mode-config.heading-offset,
   )
