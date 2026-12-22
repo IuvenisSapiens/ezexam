@@ -1,7 +1,7 @@
 #import "lib/const.typ": *
 #import "lib/config.typ": *
 #import "lib/counter.typ": counter-chapter, counter-question, counter-title
-#import "lib/tools.typ": circ-num, emph-dot, eu, iu, page-restart, tag, text-figure, vect, zh-arabic
+#import "lib/tools.typ": circ-num, emph-dot, eu, gaozhi, iu, page-restart, tag, text-figure, vect, wave-under, zh-arabic
 #import "lib/choice.typ": choices
 #import "lib/question.typ": per-pts, question, sec-pts, sec-q-cnt, set-per-pts, tot-pts, tot-q-cnt
 #import "lib/paren-fillin.typ": fillin, fillinn, paren, parenn
@@ -86,10 +86,10 @@
   seal-line-scope: EVERY_PAGE,
   doc,
 ) = {
-  assert(mode in (HANDOUTS, EXAM), message: "mode expected " + HANDOUTS + ", " + EXAM)
+  assert(mode in (HANDOUTS, EXAM), message: "ezexam: mode expected " + HANDOUTS + ", " + EXAM)
   assert(
     type(font) == array and type(heading-font) == array,
-    message: "font must be an array, e.g., ('Times New Roman','SimHei', ...)",
+    message: "ezexam: font must be an array, e.g., ('Times New Roman','SimHei', ...)",
   )
   import "lib/state.typ": *
   mode-state.update(mode)
@@ -130,11 +130,11 @@
   let seal-line = if mode == EXAM and show-seal-line {
     assert(
       seal-line-scope in (EVERY_PAGE, FIRST_PAGE, ODD_PAGE),
-      message: "seal-line-scope expected " + EVERY_PAGE + ", " + FIRST_PAGE + ", " + ODD_PAGE,
+      message: "ezexam: seal-line-scope expected " + EVERY_PAGE + ", " + FIRST_PAGE + ", " + ODD_PAGE,
     )
     assert(
       seal-line-decoration in (TEXT, CIRCLE, none),
-      message: "seal-line-decoration expected" + TEXT + ", " + CIRCLE + ", " + none,
+      message: "ezexam: seal-line-decoration expected" + TEXT + ", " + CIRCLE + ", " + none,
     )
     import "lib/tools.typ": _create-seal
     _create-seal = _create-seal.with(
