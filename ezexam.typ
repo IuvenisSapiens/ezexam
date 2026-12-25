@@ -42,8 +42,8 @@
   h1-size: auto,
   heading-font: heiti,
   heading-color: black,
-  heading-top: 10pt,
-  heading-bottom: 15pt,
+  heading-top: 20pt,
+  heading-bottom: 20pt,
   enum-numbering: "（1.i.a）",
   enum-spacing: 2em,
   enum-indent: 0pt,
@@ -327,10 +327,23 @@
 
   set heading(
     numbering: if heading-numbering != none {
-      (..item) => (
-        numbering(_fallback(heading-numbering, mode-config.heading-numbering), ..item.pos().filter(v => v > 0))
-          + h(_fallback(heading-body-indent, mode-config.heading-body-indent))
-      )
+      (..item) => {
+        let is-exam = mode-state.get() == EXAM
+        let heading-numbering = _fallback(heading-numbering, mode-config.heading-numbering)
+        let items = item.pos()
+        // 试卷模式下，若heading 是字符串且按照逗号(,)分隔
+        if is-exam and type(heading-numbering) == str {
+          heading-numbering = heading-numbering
+            .split(",")
+            .filter(v => v.trim() != "")
+            .at(item.len() - 1, default: heading-numbering)
+        }
+        numbering(
+          heading-numbering,
+          ..if is-exam { (items.last(),) } else { items.filter(v => v > 0) },
+        )
+        h(_fallback(heading-body-indent, mode-config.heading-body-indent))
+      }
     },
     hanging-indent: _fallback(heading-hanging-indent, mode-config.heading-hanging-indent),
     offset: mode-config.heading-offset,
@@ -345,10 +358,8 @@
       // 讲义模式下，由于设置了 offset = 1 导致1级变2，2变3，字体会降一级，这里设置回默认值
       _mode == HANDOUTS and it.depth == 2
     ) { 1.2em } else { 1em }
-
-    v(heading-top)
+    set block(above: heading-top, below: heading-bottom)
     text(heading-color, font: _patch-font(heading-font), it, size)
-    v(heading-bottom)
     if not resume { counter-question.update(0) }
   }
 
